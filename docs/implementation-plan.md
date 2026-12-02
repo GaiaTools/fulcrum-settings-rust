@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D15 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D16 are settled; D17 remains under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -279,9 +279,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D16 Events queues and operational guarantees
 
+**Status:** Settled December 2, 2026. See [ADR 016](decisions/016-events-queues-and-operational-guarantees.md).
+
 **Question:** When are events observable, and what happens during retries, process shutdown, or failure?
 
-**Direction:** Emit persistence events consistently with transaction outcomes. Distinguish resolution diagnostics from experiment exposure events; repeated reads and cache hits must have a stated policy. Use durable queues for operations that must survive process loss. Bound best-effort tracing and background tasks.
+**Decision:** Record configuration audit metadata/outgoing events transactionally using an outbox for database-backed delivery. Deliver durable notifications at least once with stable IDs and idempotent consumers/jobs, not global ordering or exactly-once promises. Keep evaluation diagnostics bounded/best-effort and exposure explicit. Persist important operation requests, recheck execution authorization, classify retries, and make cancellation respect committed transaction/chunk boundaries.
 
 **Resolve with:** Event ordering and redaction tests, import/export idempotency, job context serialization, retries/backoff, authorization lifetime, cancellation, and graceful shutdown. Decide whether guaranteed event delivery requires an outbox; do not imply exactly-once delivery without a mechanism.
 
