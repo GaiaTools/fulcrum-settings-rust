@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D14 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D15 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -269,9 +269,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D15 Laravel feature flag integration
 
+**Status:** Settled December 2, 2026. See [ADR 015](decisions/015-laravel-feature-flag-integration.md), including native/Fulcrum cache coordination.
+
 **Question:** Can native Laravel Rust flags expose live contextual Fulcrum decisions correctly?
 
-**Direction:** Investigate the native custom-store contract. A resolver that runs only on first access can freeze time-sensitive rules. A store API may also lack the full subject attributes needed by Fulcrum. Neither approach is accepted without proof of freshness and context propagation.
+**Decision:** Keep an optional feasibility-gated read-only native adapter, initially for explicit mappings to non-nullable non-secret boolean settings. Preserve Fulcrum context, errors, provenance, and configured freshness. Native decision caching is allowed only when coordinated with Fulcrum's complete dependency keys, revision invalidation, scope selection, and expiry. Reject unsupported mutations and defer the adapter if upstream cannot satisfy these contracts; direct Fulcrum APIs remain authoritative.
 
 **Resolve with:** A focused spike covering changing rules, time transitions, tenants, rich values, batching, and unsupported mutation methods. If upstream cannot support correct integration, document the limitation and use Fulcrum directly rather than shipping misleading behavior. Review any resulting scope change before release.
 
