@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D03 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D04 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -159,11 +159,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D04 Ordering and evaluation semantics
 
-**Discussion carried forward from D01:** Consider configurable tie-breaking among matching rules at the same priority: stable creation order by default, prefer false, or prefer true. Per-setting configuration and restricting boolean preferences to boolean settings are recommendations pending D04 review. Higher-priority rules retain precedence. Define portable creation order and the interaction with rollouts, diagnostics, and additional evaluation cost before approval.
+**Status:** Settled December 2, 2026. See [ADR 004](decisions/004-ordering-and-evaluation.md).
 
 **Question:** What makes evaluation deterministic when priorities tie or conditions fail?
 
-**Direction:** Specify rule priority and a stable tie-breaker, condition conjunction/short-circuiting, empty rules, time bounds, direct-value versus variant behavior, and fallback when a rollout has no applicable assignment. Avoid dependence on incidental database row order.
+**Decision:** Evaluate priority groups in ascending numeric order using a persisted creation-order sequence within each group. Support per-setting first-match (default), prefer-false, and prefer-true policies; boolean preferences require non-nullable boolean settings. A candidate in a higher-priority group prevents lower-priority evaluation. Conditions use short-circuiting AND; empty conditions match; time bounds are inclusive against one evaluation time. Direct values and rollouts are alternative outcomes. Unassigned rollouts produce no candidate. Encountered errors propagate; only the winning result supplies assignment provenance.
 
 **Resolve with:** Small truth tables and source-derived cases, including errors versus ordinary non-matches. Decide whether diagnostics collect all failures or follow production short-circuiting, without changing the resolved result.
 
