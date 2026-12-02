@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D06 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D07 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -189,9 +189,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D07 Extension traits and ownership
 
+**Status:** Settled December 2, 2026. See [ADR 007](decisions/007-extension-traits-and-ownership.md).
+
 **Question:** How do custom handlers compose without exposing excessive generics or unnecessary allocations?
 
-**Direction:** Compare static dispatch with runtime registries at genuine extension boundaries. Specify `Send`/`Sync`, trait-object compatibility, async futures, ownership of context, and error conversion. Keep internal implementation traits private where consumers do not need them.
+**Decision:** Publish small capability-specific traits. Use runtime trait objects for registered integrations and generics for typed values/codecs. Keep synchronous work synchronous and use explicit boxed futures at dynamic async boundaries without requiring consumer macros. The engine owns shared providers, borrowing context per call, with thread-safety bounds where sharing requires them. Preserve structured errors and keep implementation traits private.
 
 **Resolve with:** External example implementations of type, condition, segment, holiday, tenant, geo, cache-context, bucket, and distribution contracts. Verify consumers can implement supported extensions without macros or framework access.
 
