@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D13 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D14 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -259,9 +259,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D14 Typed groups and migration ergonomics
 
+**Status:** Settled December 2, 2026. See [ADR 014](decisions/014-typed-groups-and-migrations.md).
+
 **Question:** How do loading, dirty tracking, saving, readonly fields, and migrations work without reflection or magical property access?
 
-**Direction:** Prototype explicit structs and registration with fallible load/save. Decide eager versus lazy group loading, snapshots versus live reads, serialization of sensitive fields, and optimistic concurrency. Design migration builders over validated domain commands.
+**Decision:** Load typed groups as explicit eager snapshots with coherent definitions/context. Separate resolved values from editable definitions; use explicit patches and nullable-change states rather than automatic dirty tracking. Group writes are atomic with scope/expected-revision checks. Definition migrations use validated operations, stable identifiers/checksums, transactional completion records where supported, and deliberate rollback behavior. Defer derive macros pending demonstrated benefit.
 
 **Resolve with:** Complete consumer workflows for a typed group, partial updates, concurrent saves, readonly fields, group/tenant switching, idempotent migrations, destructive operations, and rollback behavior. Add derive macros only after reviewing the explicit API.
 
