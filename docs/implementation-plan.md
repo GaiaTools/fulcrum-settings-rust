@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D12 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D13 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -249,9 +249,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D13 Portability formats and import transactions
 
+**Status:** Settled December 2, 2026. See [ADR 013](decisions/013-portability-and-import-transactions.md).
+
 **Question:** What is the canonical portable document, and what guarantees survive each format?
 
-**Direction:** Define a versioned neutral model with stable logical identifiers. Support the existing format capabilities without assuming SQL dumps are cross-dialect or safe to execute as arbitrary input. Specify legacy PHP export ingestion, unknown fields, null versus absent values, rule replacement, insert/upsert conflicts, dry runs, truncation, chunking, gzip, and anonymization.
+**Decision:** Define one versioned neutral model with JSON as reference encoding and loss-aware YAML/XML/CSV/SQL adapters plus gzip. Validate/authorize every import through domain writes; parse only a documented generated SQL subset rather than executing uploads. Preserve missing/null/redacted/value distinctions and stable identities. Use explicit insert/upsert/skip and scope-replacement policies. Default to atomic imports, with opt-in resumable chunking preserving per-setting atomicity. Redacted exports are not complete backups and placeholders never replace secrets.
 
 **Resolve with:** Bidirectional supported-format fixtures, per-dialect SQL policy, bounded decompression and upload sizes, XML parser limits, and transaction/cancellation tests. Decide whole-import atomicity versus explicit chunk commits and recoverable partial results. Anonymization must specify treatment of targeting data and secrets, not merely descriptions.
 
