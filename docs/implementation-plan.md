@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D08 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D09 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -209,9 +209,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D09 Dates schedules and holidays
 
+**Status:** Settled December 2, 2026. See [ADR 009](decisions/009-dates-schedules-and-holidays.md).
+
 **Question:** How are instants, local dates, recurring windows, and calendar availability represented?
 
-**Direction:** Use native dates and an injected clock. Decide timezone defaults, UTC storage, display conversion, DST ambiguity, inclusive bounds, overnight windows, and cron dialect. Convert Jiff dates to Spatie's Chrono date type inside the holiday adapter. Pass explicit dates/years instead of relying on the host's current timezone.
+**Decision:** Distinguish instants, dates, recurring local times, and durations using native Jiff types and an injected clock. Store instants in UTC; resolve zones from condition, evaluation configuration, then UTC. Use strict documented parsing, inclusive bounds, explicit overnight windows, and wall-clock recurring schedules with documented DST behavior. Start with verified five-field minute-level cron semantics. Use replaceable Spatie holiday calendars with explicit country/region selection and reported coverage errors. Preserve weekday-only business-day behavior and require safe temporal result-cache expiry.
 
 **Resolve with:** DST gap/fold tests, year boundaries, observed holidays, representative regions, invalid regions, and unavailable years. Broad coverage is accepted; exact Yasumi equivalence is not required. Decide how unavailable calendar data affects resolution, with diagnostics distinct from an ordinary non-holiday.
 
