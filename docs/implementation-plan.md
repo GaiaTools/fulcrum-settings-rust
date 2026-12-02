@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D11 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D12 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -239,9 +239,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D12 Masking encryption and immutability
 
+**Status:** Settled December 2, 2026. See [ADR 012](decisions/012-masking-encryption-and-immutability.md).
+
 **Question:** How do redaction, storage encryption, authorization, and write protection interact?
 
-**Direction:** Treat these as separate concerns. Use deliberate reveal/override APIs and redacted debug/serialization paths. Avoid a process-wide reveal flag or automatic authorization solely because code runs in a CLI. Evaluate compatibility with the existing encrypted payload only if interchange requires it; do not assume Laravel PHP and Rust encryption envelopes match.
+**Decision:** Separate masking, encryption, authorization, and immutability, with secret-setting defaults enabling redaction and encrypted persistence. Use typed secret wrappers, explicit actor-authorized reveal/export, versioned authenticated encryption through providers, and controlled key rotation. Protect the whole immutable definition with narrowly scoped authorized overrides and metadata-only auditing. No global reveal/force flags or automatic CLI privilege; no shared plaintext caches or placeholder secrets on import.
 
 **Resolve with:** Threat-focused tests for logs, errors, events, cache values, exports, jobs, and authorization failures. Define key rotation, override auditing, and which operations need authorization. Rust cannot prevent an explicitly authorized consumer from copying revealed plaintext; document that boundary accurately.
 
