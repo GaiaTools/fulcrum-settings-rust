@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D10 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D11 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -229,9 +229,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D11 Caching and consistency
 
+**Status:** Settled December 2, 2026. See [ADR 011](decisions/011-caching-and-consistency.md).
+
 **Question:** What can be cached without returning another context's result or stale scheduled values?
 
-**Direction:** Distinguish definition caching from result caching. Include tenant/group/subject and declared attribute/request dependencies where required. Define TTLs bounded by scheduled transitions, invalidation after commit, multi-process coherence, and behavior when stores lack tags/locks. Unknown custom dependencies need a conservative policy.
+**Decision:** Cache immutable validated definitions by identity/revision and default to authoritative definition selection with a fixed evaluation snapshot. Make bounded staleness explicit and final-result caching opt-in. Require complete typed dependency keys and safe expiration boundaries or bypass result caching. Invalidation optimizes rather than establishes fresh-definition correctness. Preserve tenant fallback, use after-commit invalidation, and propagate authoritative-store failures rather than silently serving expired configuration.
 
 **Resolve with:** A consistency model covering read-after-write, ruleset snapshots/revisions, stampede protection, concurrent invalidation, cache failure fallback, and sequential jobs. Never hold a synchronous lock across awaited I/O.
 
