@@ -372,6 +372,8 @@ The architectural directions are settled. The rows below are refinements and evi
 
 ### Review gates
 
+Consumer API review has accepted [typed lookup](api/001-typed-lookup.md): typed handles, explicit `lookup`, required `get`, absence-only `get_or`, distinct missing/null/errors, safe provenance, and required definition defaults. R02 is partially settled at the API-contract level; examples still require compilation and group/edit/extension APIs remain under review.
+
 | ID | Remaining question or evidence | Accepted constraints | Output and timing |
 | --- | --- | --- | --- |
 | R01 | Exact parity inventory and intentional PHP divergences | D01/D02/D05: comparable capabilities, strict Rust types, explicit conversions | Operator/command/config/event inventory plus approved fixture expectations before affected engine behavior |
