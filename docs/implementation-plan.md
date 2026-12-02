@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D04 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D05 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -169,9 +169,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D05 Comparison compatibility
 
+**Status:** Settled December 2, 2026. See [ADR 005](decisions/005-comparison-compatibility.md).
+
 **Question:** How much PHP casting, version comparison, and regex syntax should Rust accept?
 
-**Direction:** Prefer explicit Rust types for new definitions and isolate legacy conversions at import boundaries. Do not substitute strict SemVer for PHP `version_compare` without documenting the change. Evaluate PCRE2 against a restricted regex dialect, accounting for delimiters/modifiers, resource exhaustion, native dependency cost, and supported targets.
+**Decision:** Use explicit typed operands and boundary conversions rather than evaluator coercion. Strings are case-sensitive without implicit normalization; booleans require booleans. Preserve exact integers, allow only exact integer-to-float conversions, and reject non-finite or lossy numeric input. Missing attributes do not match even negated comparisons; incompatible present types cause validation/evaluation errors. Preserve PHP-style ordering for existing version operators. Default to Rust regex with an explicit optional PCRE2 dialect subject to feasibility verification. Invalid definitions are rejected and encountered execution failures propagate. Use typed dates and inclusive ranges; reject reversed bounds.
 
 **Resolve with:** Vectors for PHP truthiness, numeric strings, large numbers, prerelease versions, null, empty arrays/objects, invalid patterns, and execution limits. Define whether invalid imported rules are rejected rather than silently changing meaning.
 
