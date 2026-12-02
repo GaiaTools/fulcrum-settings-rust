@@ -31,6 +31,6 @@ Source API equivalence, shared live database access, and encryption-envelope com
 
 ## Follow-up
 
-Under D04, review configurable equal-priority rule resolution: stable creation order by default, prefer false, or prefer true. Per-setting configuration, boolean-only preference policies, ordering identity, and evaluation costs remain open. These proposals are not settled by this ADR.
+D04 subsequently settled configurable equal-priority resolution, per-setting boolean-only preference policies, ordering and evaluation costs in [ADR 004](004-ordering-and-evaluation.md). Those policies are governed by that decision rather than this compatibility ADR.
 
 Return to the [implementation plan](../implementation-plan.md#d01-compatibility-boundaries).

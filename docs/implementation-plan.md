@@ -1,15 +1,20 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D16 are settled; D17 remains under review.
+Status: all 17 design directions accepted. Updated December 2, 2026. Implementation has not been authorized; the remaining gates are listed under [Remaining work before implementation](#remaining-work-before-implementation).
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
-This plan authorizes no implementation. Review the scope, API direction, and difficult decisions before beginning code or dependency experiments. Recommendations below are starting points for review, not finalized public contracts.
+This plan authorizes no implementation or dependency experiments. D01–D17 and their linked architecture decision records are accepted direction. Exact signatures, schemas, limits, and dependency feasibility still need evidence before the affected implementation is stabilized. Illustrative names/layouts are not finalized public APIs.
 
 ## Agreed direction
 
 - Develop in [GaiaTools/fulcrum-settings-rust](https://github.com/GaiaTools/fulcrum-settings-rust), independently of the PHP repository. Keep releases, CI, dependencies, and documentation separate.
 - Start with one published Fulcrum Settings crate. Separate core behavior and optional integrations through internal modules and Cargo features. Do not vendor dependencies or create a package family in this repository.
+- Support standalone consumption by default, including an in-memory store and JSON portability. Keep Laravel, database drivers, external integrations, and PCRE2 optional; features add capabilities without silently changing semantics.
+- Maintain independent Rust tables with portable PHP interchange. Do not promise shared live PHP/Rust tables or encryption-envelope compatibility.
+- Cache definitions by immutable identity/revision with authoritative selection by default; make cross-evaluation decision caching opt-in with complete context dependencies and safe expiration.
+- Separate resolved group snapshots from definition edits. Use validated patches, explicit scopes, revision checks, and atomic aggregate/group operations.
+- Use a transactional outbox and operation ledger for database-backed durable changes/work. Keep diagnostics best-effort and experiment exposure explicit.
 - Preserve functionality, while reconsidering each API in the context of Rust. Avoid mechanical translation of PHP classes, reflection, mutable global context, and framework machinery.
 - Use Spatie Holidays for broad holiday coverage. Exact Yasumi country/subdivision equivalence is not a release requirement. Document provider limitations and keep the resolver replaceable.
 - Exclude the Spatie Laravel Settings migration command. It serves PHP applications adopting Fulcrum and is not needed in the Rust package.
@@ -41,16 +46,16 @@ The baseline is the PHP repository at commit `a68dbbfcef9259db47ea84a3c1241ad3e6
 | Settings resolution | Key lookup, defaults, active checks, groups, source/provenance | Missing keys, explicit null, false values, and fallback tests |
 | Built-in types | Boolean, integer, float, string, array, JSON, native date/time equivalents | Boundary and round-trip cases; compatibility treatment of PHP type aliases |
 | Custom types | Replaceable validation and conversion contracts | Example consumer-defined type; invalid registrations and values |
-| Typed settings groups | Typed structs, explicit registration, loading, saving, serialization, readonly behavior | Consumer examples and compile-fail tests where guarantees apply |
-| Rules | Priority, time bounds, condition conjunction, fallback, direct values and variants | Stable ordering, boundaries, no-match and empty-condition cases |
+| Typed settings groups | Eager resolved snapshots; separate definition editors and explicit patches; atomic revision-checked saves | No accidental persistence of targeted values; nullable patch, readonly, secret and concurrent-save cases |
+| Rules | Ascending priority, first-match/prefer-false/prefer-true tie policies, inclusive bounds, AND conditions, alternative direct/rollout outcomes | Stable portable ordering, boolean-only preferences, errors versus nonmatches, uncovered rollout fallthrough |
 | Comparisons | String, numeric, date, version, segment, boolean, null, and schedule operators | Every PHP operator classified as preserved or deliberately changed |
 | Targeting | Subject attributes, custom attributes, segments, geography, user agent, date/time | Missing versus null, custom handlers, and resolver failure cases |
 | Geographic resolver | Default IP-only result and custom-provider extension | No claim of built-in geolocation data; explicit request inputs |
 | User-agent resolver | Device, browser, OS, versions, and bot classification | Representative current behavior and documented intentional changes |
 | Rollouts | CRC32 bucketing, configurable precision, identifier resolution, salts, weighted and stratified distribution | Cross-language vectors and distribution invariants |
 | Multi-tenancy | Tenant overrides, global fallback, grouped lookups, relationship isolation | Concurrent requests, jobs, imports, and cache isolation |
-| Persistence | Settings, values, rules, conditions, variants, configurable tables/connections | Database integration tests and transactional behavior |
-| Caching | Context-dependent resolution caching and invalidation | Cold/warm equivalence, mutation invalidation, time-sensitive expiration |
+| Persistence | Explicit scopes, Rust-owned schema, directly owned values, rules/conditions/variants, revisions, outbox/operation records, configurable tables/connections | PostgreSQL/MySQL/SQLite constraints, coherent reads, atomic writes and scope isolation |
+| Caching | Revision-keyed definitions, authoritative selection, explicit bounded-staleness mode and opt-in dependency-keyed decisions | Fallback/absence changes, race resistance, temporal/external freshness, no shared plaintext |
 | Immutability | Protected writes/deletes and authorized explicit overrides | Every mutation path, including imports and migrations |
 | Masking and encryption | Redacted reads, deliberate reveal, encrypted storage policy | Authorization and secret-leak tests |
 | Definition migrations | Fluent definitions/modifiers for settings, rules, conditions, variants | Create/update/delete behavior, repeat runs, rollback policy |
@@ -58,7 +63,7 @@ The baseline is the PHP repository at commit `a68dbbfcef9259db47ea84a3c1241ad3e6
 | Commands | Get, set, list, import, export, migration generation | Typed parsing, exit status, tenant/group selection, interactive and scripted use |
 | HTTP portability | Optional authorized routes, validation, responses, and any supported forms | Access control, upload validation, error and download behavior |
 | Jobs | Queued imports/exports and queue configuration | Retries, idempotency, context propagation, shutdown behavior |
-| Events | Loading, saving, resolution, and assignment lifecycle concepts | Event order, transaction timing, safe payloads |
+| Events | Transactional audit/outbox, at-least-once notifications, bounded resolution diagnostics, winning assignments and explicit exposures | Commit/crash/duplicate delivery cases, versioned envelopes, safe payloads and independent exposure semantics |
 | Permission integration | Optional Spatie roles/permissions as segments | Role-or-permission matching and relevant scope/guard behavior |
 | Holidays | Optional Spatie holiday adapter | Representative national, regional, observed-day and unsupported-year cases |
 | Native feature flags | Optional Laravel Rust adapter if its contract supports Fulcrum semantics | Context and freshness proof before committing to integration |
@@ -80,7 +85,7 @@ Upstream availability was reviewed December 1, 2026. Existence of a package does
 | Yasumi | `spatie-holidays` | Selected direction for broad coverage; document regions, date conversion, and year limits |
 | Cron expression | `croner` candidate | Verify PHP five-field syntax, aliases, day matching, and due-time semantics |
 | Carbon and DateTime | Jiff and Laravel Rust time APIs | Native replacement; preserve agreed serialized values rather than object APIs |
-| PCRE matching | PCRE2 binding candidate | Decide pattern compatibility, limits, portability, and failure handling |
+| PCRE matching | Rust regex by default; optional explicit PCRE2 dialect | D05 accepted; verify binding capabilities, resource controls and supported platforms |
 | JSON/CSV/XML/YAML/gzip | Maintained Rust libraries | Select based on format compatibility, maintenance, licensing, and input limits |
 | Symfony Finder/reflection | Explicit Rust registration | Runtime PHP class discovery does not transfer |
 | Framework cache/encryption/events/queues/HTTP | Laravel Rust facilities | Validate each integration against pinned upstream versions |
@@ -117,7 +122,11 @@ examples/
 docs/
 ```
 
-Proposed feature names include `laravel`, `permission`, `holidays`, and format-specific features where optional dependencies justify them. Decide default features during review. Dependencies required by an integration must be optional and activated through its feature. Permission integration may imply Laravel support; holidays should not inherently require Laravel.
+The accepted default is a useful standalone engine: typed/dynamic settings, validated built-in comparisons, context/extensions, both rollout strategies, in-memory storage, JSON, native temporal types, and Rust regex. No Laravel, SQL driver, Permission, Holidays, or PCRE2 dependency is enabled by default.
+
+Proposed optional feature names include `laravel`, explicit database drivers, `permission`, `holidays`, format features, `pcre2`, and feasibility-gated `native-flags`. Permission implies required Laravel capabilities; Holidays does not inherently require Laravel. Multiple database drivers may coexist with explicit runtime connection selection. Validate exact names and graph against actual dependencies before publishing.
+
+Compilation makes a capability available; registration configures it; explicit application/definition choices activate behavior. Enabling a feature must not silently register public routes, run migrations, reveal values, change regex dialects, or reinterpret business days. Definitions requiring unavailable capabilities fail validation.
 
 The core should not import framework request, authentication, ORM, or container types. Laravel translates those into Fulcrum context and trait implementations. Disable Laravel dependency defaults and enable only required framework features, following its package guidance.
 
@@ -125,7 +134,7 @@ Begin with explicit typed APIs and registration. A procedural derive macro requi
 
 ## Difficult design decisions
 
-Each decision below needs a recorded outcome, rationale, rejected alternatives, public API impact, compatibility impact, and verification evidence before the affected implementation is stabilized. Record approved outcomes as numbered architecture decision records linked from this plan. Proposed type names are illustrative.
+All 17 directions below are accepted and linked to numbered architecture decision records. Verification evidence remains work to complete before affected contracts stabilize. Reopen accepted direction only when evidence exposes a conflict or feasibility issue, documenting the proposed change rather than silently weakening a guarantee. Proposed type names are illustrative.
 
 ### D01 Compatibility boundaries
 
@@ -135,7 +144,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Provide comparable functionality and agreed domain behavior using Rust-native APIs and implementation. Preserve intentional semantics for valid supported definitions and equivalent context. Review PHP bugs, ambiguity, unsafe behavior, and coercions rather than automatically reproducing them. Document and test meaningful differences; support narrow explicit import conversions where justified. Do not introduce a general PHP emulation mode initially.
 
-**Resolve with:** A reviewed behavior matrix covering defaults, missing/null distinctions, errors, aliases, serialization, ordering, and invalid inputs. Record each divergence with an example and migration guidance. API syntax compatibility is not a goal.
+**Verification and refinement:** A reviewed behavior matrix covering defaults, missing/null distinctions, errors, aliases, serialization, ordering, and invalid inputs. Record each divergence with an example and migration guidance. API syntax compatibility is not a goal.
 
 ### D02 Typed and dynamic settings
 
@@ -145,7 +154,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Provide typed setting handles and a validated dynamic interface over one engine. Check persisted definitions against registered types at runtime, including custom type identity. Use structs/enums for input shape and validate domain constraints before constructing executable definitions. Distinguish missing settings, nullable values, type mismatches, invalid data, and operational failures. Defaults apply to absence, not errors. Custom types use stable identifiers and explicit portable codecs. Start with signed 64-bit integers and finite 64-bit floats; exact decimals use a dedicated type.
 
-**Resolve with:** Consumer examples for booleans, optional values, typed groups, custom money types, and mismatched registrations. Define integer ranges, float precision/non-finite policy, and public error types. Compiler checks cannot guarantee the validity of persisted external data.
+**Verification and refinement:** Consumer examples for booleans, optional values, typed groups, custom money types, and mismatched registrations. Verify accepted integer/finite-float limits and refine public error types. Compiler checks cannot guarantee the validity of persisted external data.
 
 ### D03 Rule construction and validation
 
@@ -155,7 +164,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Use typed condition constructors and ordinary fallible builders to produce validated, encapsulated definitions. Dynamic input passes through the same domain validation before evaluation. Collect independent errors with stable codes and field paths, without exposing secrets. Keep persistence and authorization checks at the relevant boundaries. Use typestate selectively only when its benefit justifies complexity. Exact domain policies remain decisions in their respective sections.
 
-**Resolve with:** Examples for every operator family and negative tests for bad ranges, unknown condition types, incompatible values, and unsupported operators. Define validation errors at the exact field/path that failed.
+**Verification and refinement:** Examples for every operator family and negative tests for bad ranges, unknown condition types, incompatible values, and unsupported operators. Define validation errors at the exact field/path that failed.
 
 ### D04 Ordering and evaluation semantics
 
@@ -165,7 +174,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Evaluate priority groups in ascending numeric order using a persisted creation-order sequence within each group. Support per-setting first-match (default), prefer-false, and prefer-true policies; boolean preferences require non-nullable boolean settings. A candidate in a higher-priority group prevents lower-priority evaluation. Conditions use short-circuiting AND; empty conditions match; time bounds are inclusive against one evaluation time. Direct values and rollouts are alternative outcomes. Unassigned rollouts produce no candidate. Encountered errors propagate; only the winning result supplies assignment provenance.
 
-**Resolve with:** Small truth tables and source-derived cases, including errors versus ordinary non-matches. Decide whether diagnostics collect all failures or follow production short-circuiting, without changing the resolved result.
+**Verification and refinement:** Small truth tables and source-derived cases, including errors versus ordinary non-matches. Verify that ordinary diagnostics follow actual execution and any separate exhaustive mode preserves results and event rules.
 
 ### D05 Comparison compatibility
 
@@ -175,7 +184,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Use explicit typed operands and boundary conversions rather than evaluator coercion. Strings are case-sensitive without implicit normalization; booleans require booleans. Preserve exact integers, allow only exact integer-to-float conversions, and reject non-finite or lossy numeric input. Missing attributes do not match even negated comparisons; incompatible present types cause validation/evaluation errors. Preserve PHP-style ordering for existing version operators. Default to Rust regex with an explicit optional PCRE2 dialect subject to feasibility verification. Invalid definitions are rejected and encountered execution failures propagate. Use typed dates and inclusive ranges; reject reversed bounds.
 
-**Resolve with:** Vectors for PHP truthiness, numeric strings, large numbers, prerelease versions, null, empty arrays/objects, invalid patterns, and execution limits. Define whether invalid imported rules are rejected rather than silently changing meaning.
+**Verification and refinement:** Vectors for PHP truthiness, numeric strings, large numbers, prerelease versions, null, empty arrays/objects, invalid patterns, and execution limits. Verify that invalid imported rules are rejected rather than silently changing meaning.
 
 ### D06 Context and async isolation
 
@@ -185,7 +194,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Share immutable definitions and services; pass immutable explicit context and keep execution state private to each evaluation. Explicit subject/tenant overrides take precedence over adapter defaults, distinguishing unspecified from explicitly anonymous/global. Resolve external data lazily in deterministic order, reuse successful lookup results within the session, and use a fixed clock/ruleset snapshot. Propagate deadlines/cancellation without detached evaluation tasks. Separate targeting identity from authorization identity. Jobs create fresh sessions and nested evaluations inherit context/deadlines with cycle detection.
 
-**Resolve with:** Interleaved requests/jobs for different tenants, nested evaluations, cancellation, and scoped overrides. Compare async preparation followed by synchronous evaluation with async resolver traits. Define deadlines, bounded parallelism, lookup reuse, and cancellation cleanup.
+**Verification and refinement:** Interleaved requests/jobs for different tenants, nested evaluations, cancellation, and scoped overrides. Verify lazy async boundaries with synchronous comparisons, deadline propagation, bounded permitted concurrency, lookup reuse, and cancellation cleanup.
 
 ### D07 Extension traits and ownership
 
@@ -195,7 +204,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Publish small capability-specific traits. Use runtime trait objects for registered integrations and generics for typed values/codecs. Keep synchronous work synchronous and use explicit boxed futures at dynamic async boundaries without requiring consumer macros. The engine owns shared providers, borrowing context per call, with thread-safety bounds where sharing requires them. Preserve structured errors and keep implementation traits private.
 
-**Resolve with:** External example implementations of type, condition, segment, holiday, tenant, geo, cache-context, bucket, and distribution contracts. Verify consumers can implement supported extensions without macros or framework access.
+**Verification and refinement:** External example implementations of type, condition, segment, holiday, tenant, geo, cache-context, bucket, and distribution contracts. Verify consumers can implement supported extensions without macros or framework access.
 
 ### D08 Deterministic rollouts
 
@@ -205,7 +214,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Preserve versioned unsigned CRC32 bucketing and weighted/stratified distribution. Use explicit stable identifiers, persisted salts and variant order, integer weights, and positive bounded precision (100,000 by default). Preserve imported PHP effective salts; no implicit tenant hashing or normalization. Allow partial allocation to fall through under D04. Guarantee unchanged assignments for unchanged algorithm inputs, document reshuffling changes, and defer persistent stickiness.
 
-**Resolve with:** PHP/Rust golden vectors for normal and custom precision, Unicode, salts, high-bit hashes, boundary buckets, and both strategies. Use property tests for bijection and exact allocated bucket counts. Version algorithm changes; no silent reshuffling of existing users.
+**Verification and refinement:** PHP/Rust golden vectors for normal and custom precision, Unicode, salts, high-bit hashes, boundary buckets, and both strategies. Use property tests for bijection and exact allocated bucket counts. Version algorithm changes; no silent reshuffling of existing users.
 
 ### D09 Dates schedules and holidays
 
@@ -215,7 +224,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Distinguish instants, dates, recurring local times, and durations using native Jiff types and an injected clock. Store instants in UTC; resolve zones from condition, evaluation configuration, then UTC. Use strict documented parsing, inclusive bounds, explicit overnight windows, and wall-clock recurring schedules with documented DST behavior. Start with verified five-field minute-level cron semantics. Use replaceable Spatie holiday calendars with explicit country/region selection and reported coverage errors. Preserve weekday-only business-day behavior and require safe temporal result-cache expiry.
 
-**Resolve with:** DST gap/fold tests, year boundaries, observed holidays, representative regions, invalid regions, and unavailable years. Broad coverage is accepted; exact Yasumi equivalence is not required. Decide how unavailable calendar data affects resolution, with diagnostics distinct from an ordinary non-holiday.
+**Verification and refinement:** DST gap/fold tests, year boundaries, observed holidays, representative regions, invalid regions, and unavailable years. Broad coverage is accepted; exact Yasumi equivalence is not required. Verify reported unavailable-calendar errors propagate distinctly from ordinary non-holidays.
 
 ### D10 Persistence tenancy and schema
 
@@ -225,7 +234,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Own an independent Rust schema with portable PHP interchange, not shared live tables. Use explicit scopes, whole-definition tenant overrides, normalized ownership, database-enforced constraints, transactional aggregate writes, revision-based optimistic concurrency, and coherent reads. Keep domain types separate from ORM models, preserve configurable tables/connections, and verify PostgreSQL/MySQL/SQLite independently.
 
-**Resolve with:** Schema proposal and SQL backend matrix for supported PostgreSQL/MySQL/SQLite configurations. Check polymorphic type identifiers if sharing PHP storage is approved. Test concurrent writes and migrations, not only SQLite behavior.
+**Verification and refinement:** Schema proposal and SQL backend matrix for supported PostgreSQL/MySQL/SQLite configurations. Review direct value ownership, independent schema identities and portable PHP conversion boundaries. Test concurrent writes and migrations, not only SQLite behavior.
 
 ### D11 Caching and consistency
 
@@ -235,7 +244,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Cache immutable validated definitions by identity/revision and default to authoritative definition selection with a fixed evaluation snapshot. Make bounded staleness explicit and final-result caching opt-in. Require complete typed dependency keys and safe expiration boundaries or bypass result caching. Invalidation optimizes rather than establishes fresh-definition correctness. Preserve tenant fallback, use after-commit invalidation, and propagate authoritative-store failures rather than silently serving expired configuration.
 
-**Resolve with:** A consistency model covering read-after-write, ruleset snapshots/revisions, stampede protection, concurrent invalidation, cache failure fallback, and sequential jobs. Never hold a synchronous lock across awaited I/O.
+**Verification and refinement:** A consistency model covering read-after-write, ruleset snapshots/revisions, stampede protection, concurrent invalidation, cache failure fallback, and sequential jobs. Never hold a synchronous lock across awaited I/O.
 
 ### D12 Masking encryption and immutability
 
@@ -245,7 +254,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Separate masking, encryption, authorization, and immutability, with secret-setting defaults enabling redaction and encrypted persistence. Use typed secret wrappers, explicit actor-authorized reveal/export, versioned authenticated encryption through providers, and controlled key rotation. Protect the whole immutable definition with narrowly scoped authorized overrides and metadata-only auditing. No global reveal/force flags or automatic CLI privilege; no shared plaintext caches or placeholder secrets on import.
 
-**Resolve with:** Threat-focused tests for logs, errors, events, cache values, exports, jobs, and authorization failures. Define key rotation, override auditing, and which operations need authorization. Rust cannot prevent an explicitly authorized consumer from copying revealed plaintext; document that boundary accurately.
+**Verification and refinement:** Threat-focused tests for logs, errors, events, cache values, exports, jobs, and authorization failures. Verify accepted key rotation, override auditing, and operation-specific authorization through concrete provider/API designs. Rust cannot prevent an explicitly authorized consumer from copying revealed plaintext; document that boundary accurately.
 
 ### D13 Portability formats and import transactions
 
@@ -255,7 +264,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Define one versioned neutral model with JSON as reference encoding and loss-aware YAML/XML/CSV/SQL adapters plus gzip. Validate/authorize every import through domain writes; parse only a documented generated SQL subset rather than executing uploads. Preserve missing/null/redacted/value distinctions and stable identities. Use explicit insert/upsert/skip and scope-replacement policies. Default to atomic imports, with opt-in resumable chunking preserving per-setting atomicity. Redacted exports are not complete backups and placeholders never replace secrets.
 
-**Resolve with:** Bidirectional supported-format fixtures, per-dialect SQL policy, bounded decompression and upload sizes, XML parser limits, and transaction/cancellation tests. Decide whole-import atomicity versus explicit chunk commits and recoverable partial results. Anonymization must specify treatment of targeting data and secrets, not merely descriptions.
+**Verification and refinement:** Bidirectional supported-format fixtures, per-dialect SQL policy, bounded decompression and upload sizes, XML parser limits, and transaction/cancellation tests. Verify atomic default imports and explicit chunk commits with recoverable partial results. Anonymization must specify treatment of targeting data and secrets, not merely descriptions.
 
 ### D14 Typed groups and migration ergonomics
 
@@ -265,7 +274,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Load typed groups as explicit eager snapshots with coherent definitions/context. Separate resolved values from editable definitions; use explicit patches and nullable-change states rather than automatic dirty tracking. Group writes are atomic with scope/expected-revision checks. Definition migrations use validated operations, stable identifiers/checksums, transactional completion records where supported, and deliberate rollback behavior. Defer derive macros pending demonstrated benefit.
 
-**Resolve with:** Complete consumer workflows for a typed group, partial updates, concurrent saves, readonly fields, group/tenant switching, idempotent migrations, destructive operations, and rollback behavior. Add derive macros only after reviewing the explicit API.
+**Verification and refinement:** Complete consumer workflows for a typed group, partial updates, concurrent saves, readonly fields, group/tenant switching, idempotent migrations, destructive operations, and rollback behavior. Keep derive macros deferred unless a later reviewed change demonstrates their benefit.
 
 ### D15 Laravel feature flag integration
 
@@ -275,7 +284,7 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Keep an optional feasibility-gated read-only native adapter, initially for explicit mappings to non-nullable non-secret boolean settings. Preserve Fulcrum context, errors, provenance, and configured freshness. Native decision caching is allowed only when coordinated with Fulcrum's complete dependency keys, revision invalidation, scope selection, and expiry. Reject unsupported mutations and defer the adapter if upstream cannot satisfy these contracts; direct Fulcrum APIs remain authoritative.
 
-**Resolve with:** A focused spike covering changing rules, time transitions, tenants, rich values, batching, and unsupported mutation methods. If upstream cannot support correct integration, document the limitation and use Fulcrum directly rather than shipping misleading behavior. Review any resulting scope change before release.
+**Verification and refinement:** A focused spike covering changing rules, time transitions, tenants, rich values, batching, and unsupported mutation methods. If upstream cannot support correct integration, document the limitation and use Fulcrum directly rather than shipping misleading behavior. Review any resulting scope change before release.
 
 ### D16 Events queues and operational guarantees
 
@@ -285,15 +294,17 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 **Decision:** Record configuration audit metadata/outgoing events transactionally using an outbox for database-backed delivery. Deliver durable notifications at least once with stable IDs and idempotent consumers/jobs, not global ordering or exactly-once promises. Keep evaluation diagnostics bounded/best-effort and exposure explicit. Persist important operation requests, recheck execution authorization, classify retries, and make cancellation respect committed transaction/chunk boundaries.
 
-**Resolve with:** Event ordering and redaction tests, import/export idempotency, job context serialization, retries/backoff, authorization lifetime, cancellation, and graceful shutdown. Decide whether guaranteed event delivery requires an outbox; do not imply exactly-once delivery without a mechanism.
+**Verification and refinement:** Event ordering and redaction tests, import/export idempotency, job context serialization, retries/backoff, authorization lifetime, cancellation, and graceful shutdown. Verify the accepted transactional outbox, operation ledger and at-least-once recovery contract; do not imply exactly-once delivery.
 
 ### D17 Feature combinations and public stability
 
+**Status:** Settled December 2, 2026. See [ADR 017](decisions/017-feature-combinations-and-public-stability.md).
+
 **Question:** What is the smallest useful install, and which combinations are supported?
 
-**Direction:** Keep one crate with internal modules and optional dependencies. Define defaults, platform support, MSRV, edition, backend features, errors, and semver expectations. Evaluate build cost and accidental feature activation through Cargo unification.
+**Decision:** Publish one crate with a useful standalone default and additive optional integrations. Separate compiled availability from registration and enabled behavior. Test minimal/default/individual/interacting/all-feature builds, supported SQL backends and platform coverage. Declare one verified crate-wide MSRV, minimize public implementation exposure, and independently version persistent contracts. Use a documented 0.x feedback period with breaking changes in minor releases, stable patches, and migration guidance before 1.0.
 
-**Resolve with:** Minimal/no-default build, each supported integration and backend, all compatible features, documentation builds, and a consumer fixture. Decide the crate name after checking registry availability. Optional integrations must not silently alter core semantics.
+**Verification and refinement:** Minimal/no-default build, each supported integration and backend, all compatible features, documentation builds, and a consumer fixture. Decide the crate name after checking registry availability. Optional integrations must not silently alter core semantics.
 
 ## Cross-language specification and fixtures
 
@@ -307,12 +318,12 @@ Fixtures define agreed behavior, not automatic fidelity to every PHP edge case. 
 
 | Milestone | Deliverables | Exit criteria |
 | --- | --- | --- |
-| M0 Plan review | Scope, priorities, architecture direction, decision register | Maintainer approves the plan and identifies decisions needed for the first spike; no implementation before this review |
-| M1 Inventory and experiments | Exact parity inventory, API examples, dependency/version matrix, framework/holiday/cron/flag experiments | Verified dependencies and representative consumer APIs; decisions D01–D07 and foundational parts of D09/D17 reviewed |
+| M0 Plan review | Accepted D01–D17, reconciled scope and remaining-work register | Design directions accepted; maintainer reviews outstanding gates and separately authorizes M1; no implementation or experiments yet |
+| M1 Inventory and experiments | Exact parity inventory, external consumer API examples, dependency/MSRV/feature matrix, schema/portable-format proposals, framework/holiday/cron/flag/encryption experiments | Evidence for foundational contracts; reviewed API/data designs; explicit feasibility disposition of native flags and PCRE2; no production API stability claim |
 | M2 Settings and rules | Validated domain model, typed/dynamic reads, built-in comparisons, errors, custom handlers, in-memory store | Operator fixtures and external extension example pass; no production database required |
 | M3 Targeting and rollouts | Context, default resolvers, Permission/Holidays adapters, both rollout strategies | Async isolation, calendar cases, and deterministic vectors/invariants pass |
-| M4 Persistence and cache | Laravel provider, migrations/models, supported databases, tenancy, masking/encryption, immutability, invalidation | Transactions, isolation, concurrent writes, secret handling, and cache consistency meet recorded decisions |
-| M5 Complete workflows | Typed groups, definition migrations, commands, HTTP portability, all supported formats, jobs/events, native flags if proven | End-to-end user workflows and compatibility matrix complete; any unsupported integration explicitly reviewed |
+| M4 Persistence and cache | Laravel provider, explicit scopes/constraints/revisions, schema migrations, supported databases, tenancy, secrets/immutability, revision caches, audit/outbox persistence | Transactions, isolation, concurrent writes, secret handling, authoritative selection, fallback changes and durable commit records meet accepted contracts |
+| M5 Complete workflows | Typed snapshots/editors, definition migrations, commands, HTTP portability, formats, operation ledger, resumable jobs, outbox dispatch and native flags if proven | Complete user workflows plus crash/retry/cancellation tests; adapter limitations explicitly reviewed; no silent atomicity or authorization downgrade |
 | M6 Release candidate | Documentation, examples, quality checks, benchmarks, packaging and upgrade guidance | Release checklist passes; maintainer reviews API and remaining limitations before publishing |
 
 The order can adapt to dependency findings, but each vertical slice must include its public behavior, tests, documentation, and error paths. Do not accumulate placeholder integrations for a final cleanup phase.
@@ -337,21 +348,60 @@ Before the first stable release, publish installation and feature-selection guid
 
 Publish the tested framework/dependency/backend/MSRV matrix, holiday coverage limitations, PHP interoperability promises and deliberate differences, and deferred integrations. Keep Telescope, Horizon, and MLR out of the supported-feature list until real adapters exist.
 
-Use independent Rust semantic versions. Plan a prerelease feedback period before stabilizing the extension traits and portable schema. Define deprecation, data migration, and rollout-algorithm upgrade policies. Review the crate name, license/notices for reused code, repository metadata, and package contents before registry publication.
+Use independent Rust semantic versions under D17: during 0.x, breaking changes require a new minor release and migration guidance; patch releases preserve supported APIs/behavior. After 1.0, apply the published stable semver contract. Review extension trait compatibility, error evolution, defaults, MSRV changes, and behavioral guarantees, not only compilation. Independently version database schema, portable documents, rollout algorithms, events, and job payloads. Library updates must not silently reshuffle subjects or reinterpret persisted definitions/work.
+
+Declare one crate-wide verified MSRV and test it with current stable Rust. No silent patch-level MSRV increases. Begin with core tests on Linux/macOS/Windows and real database/durability tests on Linux, documenting native integration requirements and architecture/backend versions actually verified. Review registry name availability, edition, license/notices, repository metadata and package contents before publication.
 
 Brand the package as Fulcrum Settings for Rust and describe Laravel support without suggesting official Laravel ownership. The separate Modules for Laravel Rust project follows its own branding and trademark review.
 
 ## Review checklist
 
-- [ ] Confirm the parity matrix and excluded/deferred work.
-- [ ] Confirm one published crate and optional integration boundaries.
-- [ ] Decide whether core-only consumption is a supported public use case and which features default on.
-- [ ] Confirm portable interchange as the initial direction or explicitly require shared live PHP/Rust storage.
-- [ ] Confirm broad holiday coverage without exact Yasumi parity.
-- [ ] Prioritize difficult decisions and approve the first API/dependency experiments.
-- [ ] Agree on deliberate behavioral changes rather than inheriting PHP coercions automatically.
-- [ ] Confirm supported database/platform targets and how version/MSRV commitments will be established.
-- [ ] Approve progression from planning to implementation as a separate step.
+- [x] Accept D01–D17 and record their rationale in individual ADRs.
+- [x] Confirm one published crate, standalone default, and additive optional integrations.
+- [x] Confirm independent Rust persistence and portable PHP interchange.
+- [x] Confirm broad holiday coverage, deferred Telescope/Horizon/MLR, and excluded Spatie Settings migration.
+- [x] Confirm explicit Rust semantics with documented PHP differences rather than blanket emulation.
+- [x] Confirm SQL/platform coverage direction and a verified single-MSRV policy.
+- [ ] Review the remaining-work register and intended M1 outputs.
+- [ ] Separately authorize M1 inventory, consumer prototypes, and dependency experiments.
+- [ ] Review M1 evidence before committing to production APIs/schema and implementing affected integrations.
+
+## Remaining work before implementation
+
+The architectural directions are settled. The rows below are refinements and evidence gates, not a request to repeat all 17 decisions. No production Rust code, Cargo manifest, schema migrations, dependency installation, or experiments have been added. The next authorization would cover M1 only; implementation remains pending.
+
+### Review gates
+
+| ID | Remaining question or evidence | Accepted constraints | Output and timing |
+| --- | --- | --- | --- |
+| R01 | Exact parity inventory and intentional PHP divergences | D01/D02/D05: comparable capabilities, strict Rust types, explicit conversions | Operator/command/config/event inventory plus approved fixture expectations before affected engine behavior |
+| R02 | Public API shapes and ownership ergonomics | D02/D03/D06/D07/D14: typed/dynamic interfaces, validated builders, borrowed context, boxed async boundaries, snapshots versus patches | Consumer examples for typed/custom/nullable/secret values, extensions, groups, and async errors during M1; review before API commitment |
+| R03 | Dependency versions, Cargo graph, MSRV, edition, backend/platform versions and architectures | D17: standalone default, additive features, one verified MSRV, Linux/macOS/Windows core and real Linux backend tests | Compiled compatibility matrix during M1; registry name availability before packaging |
+| R04 | Concrete schema, scope encoding, canonical key/group mapping, IDs, indexes, sequence assignment and snapshot loading | D04/D08/D10: deterministic order, whole-definition overrides, independent tables, revisions and constraints | Reviewed schema/index/transaction proposal; backend constraint/concurrency evidence before persistence implementation |
+| R05 | Portable document and custom payload schema, conversion rules, CSV layout, generated SQL subset, redacted markers | D02/D05/D08/D09/D13: typed fidelity, explicit dialects, assignment metadata, no arbitrary SQL execution or placeholder secrets | Representative documents, PHP conversion map and round-trip fixtures during M1/data-format design; review before parser implementation |
+| R06 | Native flag extension-point feasibility | D15: complete context, coordinated cache/revision/expiry, explicit mappings, supported read-only behavior | Upstream source review plus consumer experiment; ship only if proven, otherwise defer as accepted |
+| R07 | PCRE2 binding capability and resource controls | D05: explicit optional dialect; no fallback reinterpretation | Compatibility/resource/platform experiment; review a scope adjustment if required capabilities are unavailable |
+| R08 | Cron dialect details, timestamp precision, timezone-data version behavior, supported calendar limits | D09: five fields, minute matching, strict zones/DST policy, inclusive precise bounds | Syntax/temporal specification, compatibility vectors and provider evidence before temporal integration stabilization |
+| R09 | Encryption provider/envelope, owner binding, key management, secret codec lifetime and authorizer integration | D12: explicit privilege, authenticated encryption, no shared plaintext, protected whole definitions | Provider capability experiment and threat-focused API review before secrets persistence/reveal implementation |
+| R10 | Definition selection/cache-key encoding, next-transition calculations and provider freshness metadata | D06/D11/D15: authoritative default, fixed snapshots, complete dependencies, opt-in decisions | Concrete cache protocol and race/expiry tests before result caching or native adapter support |
+| R11 | Outbox/operation schema, worker leases, fencing, retries, cancellation states, retention and audit access | D13/D16: at-least-once, idempotent operations, atomic/default versus explicit chunks, actor rechecks | State diagrams and crash/recovery scenarios before durable workflow implementation |
+| R12 | Precision bounds, parser/decompression/depth limits, deadlines, recursion, concurrency and staging budgets | D03/D06/D08/D13: validated bounded work, no silent rounding or partial-mode switch | Proposed defaults/configurability and adversarial tests during affected slice; do not promise invented performance thresholds |
+| R13 | Migration ledger/checksum scope, group transaction policy, guarded rollback and deployment workflow | D10/D14: revision checks, explicit scopes, no provider-boot mutation or overwrite of later edits | Complete load/edit/migrate/rollback examples and transaction plan before migration API implementation |
+| R14 | External PHP fixture runner and supported legacy interchange boundary | D01/D10/D13: separate repos, pinned fixtures, no runtime PHP, no shared live tables | Plan coordinated PHP runner/format work separately; do not promise bidirectional compatibility with unmodified PHP tooling where its format lacks metadata |
+
+R01–R05 and R08–R09 require concrete proposals or prototypes during M1. R06/R07 are optional-integration feasibility gates. R10–R13 must be resolved before their slices stabilize; their operational invariants are already accepted. R14 may require separately coordinated PHP repository work. New evidence that conflicts with an ADR requires a documented amendment and review.
+
+### Proposed next review sequence
+
+1. Confirm the consolidated plan and authorize the bounded M1 inventory/prototype work, without authorizing a production implementation.
+2. Review a small consumer API packet: typed/dynamic lookup, null/missing/error handling, secret access, custom async provider, and group snapshot/edit examples.
+3. Review the persistence and portable-document proposals together so scope/key/type/order/salt identities agree across both representations.
+4. Review dependency feasibility and supported versions, including native flags, PCRE2, cron and encryption provider limitations.
+5. Approve the first production vertical slice only after the relevant evidence and contracts are concrete. Revisit additional slices at their evidence gates rather than requiring every operational tuning value up front.
+
+### Deferred work remains separate
+
+Telescope, Horizon and the separate Modules for Laravel Rust project remain deferred. Shared live PHP tables, persistent sticky rollout assignments, and derive macros remain outside the accepted starting approach. Native flags and PCRE2 are conditional on their explicit feasibility gates. Full capability parity is a release target; early slices or prereleases must state their implemented subset rather than claim completion.
 
 ## References
 
