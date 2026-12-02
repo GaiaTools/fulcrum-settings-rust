@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 and D02 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D03 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -149,9 +149,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D03 Rule construction and validation
 
+**Status:** Settled December 2, 2026. See [ADR 003](decisions/003-rule-construction-and-validation.md).
+
 **Question:** Which invalid rules should be impossible through Rust APIs and which require validation at runtime?
 
-**Direction:** Use typed operators and validated definitions for thresholds, windows, precision, and weights. Compare ordinary builders returning `Result` with typestate only where it improves usability. Runtime definitions enter the same validated model.
+**Decision:** Use typed condition constructors and ordinary fallible builders to produce validated, encapsulated definitions. Dynamic input passes through the same domain validation before evaluation. Collect independent errors with stable codes and field paths, without exposing secrets. Keep persistence and authorization checks at the relevant boundaries. Use typestate selectively only when its benefit justifies complexity. Exact domain policies remain decisions in their respective sections.
 
 **Resolve with:** Examples for every operator family and negative tests for bad ranges, unknown condition types, incompatible values, and unsupported operators. Define validation errors at the exact field/path that failed.
 
