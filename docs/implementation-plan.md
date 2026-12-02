@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 1, 2026.
+Status: draft for review. Updated December 2, 2026. D01 is settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -129,9 +129,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D01 Compatibility boundaries
 
+**Status:** Settled December 2, 2026. See [ADR 001](decisions/001-compatibility-boundaries.md).
+
 **Question:** Which observable PHP behaviors are contracts, and which are incidental implementation behavior?
 
-**Direction:** Preserve capabilities and intentional behavior. Classify each fixture as common semantics, import compatibility, or deliberate divergence. Do not reproduce unsafe defaults, bugs, or loose coercions automatically. Specify whether an improvement belongs in both languages.
+**Decision:** Provide comparable functionality and agreed domain behavior using Rust-native APIs and implementation. Preserve intentional semantics for valid supported definitions and equivalent context. Review PHP bugs, ambiguity, unsafe behavior, and coercions rather than automatically reproducing them. Document and test meaningful differences; support narrow explicit import conversions where justified. Do not introduce a general PHP emulation mode initially.
 
 **Resolve with:** A reviewed behavior matrix covering defaults, missing/null distinctions, errors, aliases, serialization, ordering, and invalid inputs. Record each divergence with an example and migration guidance. API syntax compatibility is not a goal.
 
@@ -152,6 +154,8 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 **Resolve with:** Examples for every operator family and negative tests for bad ranges, unknown condition types, incompatible values, and unsupported operators. Define validation errors at the exact field/path that failed.
 
 ### D04 Ordering and evaluation semantics
+
+**Discussion carried forward from D01:** Consider configurable tie-breaking among matching rules at the same priority: stable creation order by default, prefer false, or prefer true. Per-setting configuration and restricting boolean preferences to boolean settings are recommendations pending D04 review. Higher-priority rules retain precedence. Define portable creation order and the interaction with rollouts, diagnostics, and additional evaluation cost before approval.
 
 **Question:** What makes evaluation deterministic when priorities tie or conditions fail?
 
