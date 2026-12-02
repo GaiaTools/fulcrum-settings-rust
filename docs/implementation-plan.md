@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D05 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D06 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -179,9 +179,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D06 Context and async isolation
 
+**Status:** Settled December 2, 2026. See [ADR 006](decisions/006-context-and-async-isolation.md).
+
 **Question:** What context is fixed for one evaluation, and what may a resolver fetch asynchronously?
 
-**Direction:** Pass explicit immutable context containing tenant, subject identity, attributes, request inputs, clock, and any authorized capabilities. Share immutable definitions, not mutable selected-user or selected-tenant fields. Read the clock consistently for an evaluation. Resolve subject precedence explicitly rather than inheriting ambient authentication accidentally.
+**Decision:** Share immutable definitions and services; pass immutable explicit context and keep execution state private to each evaluation. Explicit subject/tenant overrides take precedence over adapter defaults, distinguishing unspecified from explicitly anonymous/global. Resolve external data lazily in deterministic order, reuse successful lookup results within the session, and use a fixed clock/ruleset snapshot. Propagate deadlines/cancellation without detached evaluation tasks. Separate targeting identity from authorization identity. Jobs create fresh sessions and nested evaluations inherit context/deadlines with cycle detection.
 
 **Resolve with:** Interleaved requests/jobs for different tenants, nested evaluations, cancellation, and scoped overrides. Compare async preparation followed by synchronous evaluation with async resolver traits. Define deadlines, bounded parallelism, lookup reuse, and cancellation cleanup.
 
