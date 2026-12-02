@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D07 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D08 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -199,9 +199,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D08 Deterministic rollouts
 
+**Status:** Settled December 2, 2026. See [ADR 008](decisions/008-deterministic-rollouts.md).
+
 **Question:** Which assignments must remain identical across languages and versions?
 
-**Direction:** Define identifier precedence and byte encoding, `identifier:salt`, unsigned CRC32 behavior, effective-salt fallback, precision, variant ordering, cumulative weights, uncovered buckets, and the stratified permutation. Validate zero/invalid precision and arithmetic overflow. Distinguish missing identifiers from empty or zero identifiers.
+**Decision:** Preserve versioned unsigned CRC32 bucketing and weighted/stratified distribution. Use explicit stable identifiers, persisted salts and variant order, integer weights, and positive bounded precision (100,000 by default). Preserve imported PHP effective salts; no implicit tenant hashing or normalization. Allow partial allocation to fall through under D04. Guarantee unchanged assignments for unchanged algorithm inputs, document reshuffling changes, and defer persistent stickiness.
 
 **Resolve with:** PHP/Rust golden vectors for normal and custom precision, Unicode, salts, high-bit hashes, boundary buckets, and both strategies. Use property tests for bijection and exact allocated bucket counts. Version algorithm changes; no silent reshuffling of existing users.
 
