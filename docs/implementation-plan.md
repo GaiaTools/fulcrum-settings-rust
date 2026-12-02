@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 through D09 are settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 through D10 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -219,9 +219,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D10 Persistence tenancy and schema
 
+**Status:** Settled December 2, 2026. See [ADR 010](decisions/010-persistence-tenancy-and-schema.md).
+
 **Question:** Is the Rust schema independent, or must PHP and Rust operate on the same database?
 
-**Direction:** Start by targeting portable data interchange; shared live storage is a separate compatibility promise requiring explicit approval. Define keys, tenant override/global fallback, related-row isolation, null uniqueness, foreign keys, delete behavior, and schema versions. Keep domain objects separate from ORM models.
+**Decision:** Own an independent Rust schema with portable PHP interchange, not shared live tables. Use explicit scopes, whole-definition tenant overrides, normalized ownership, database-enforced constraints, transactional aggregate writes, revision-based optimistic concurrency, and coherent reads. Keep domain types separate from ORM models, preserve configurable tables/connections, and verify PostgreSQL/MySQL/SQLite independently.
 
 **Resolve with:** Schema proposal and SQL backend matrix for supported PostgreSQL/MySQL/SQLite configurations. Check polymorphic type identifiers if sharing PHP storage is approved. Test concurrent writes and migrations, not only SQLite behavior.
 
