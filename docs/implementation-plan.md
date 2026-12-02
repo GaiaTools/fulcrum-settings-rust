@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: draft for review. Updated December 2, 2026. D01 is settled; remaining decisions are under review.
+Status: draft for review. Updated December 2, 2026. D01 and D02 are settled; remaining decisions are under review.
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -139,9 +139,11 @@ Each decision below needs a recorded outcome, rationale, rejected alternatives, 
 
 ### D02 Typed and dynamic settings
 
+**Status:** Settled December 2, 2026. See [ADR 002](decisions/002-typed-and-dynamic-settings.md). Exact API signatures remain subject to consumer-example review.
+
 **Question:** How can typed application code coexist with database-defined settings and custom types?
 
-**Direction:** Evaluate typed handles such as `Setting<T>` over a validated dynamic representation. Keep missing values distinct from explicit null and from decode failures. Dynamic imports must validate type identifiers and payloads before evaluation. Preserve the distinction between arrays, objects, and JSON where the domain requires it.
+**Decision:** Provide typed setting handles and a validated dynamic interface over one engine. Check persisted definitions against registered types at runtime, including custom type identity. Use structs/enums for input shape and validate domain constraints before constructing executable definitions. Distinguish missing settings, nullable values, type mismatches, invalid data, and operational failures. Defaults apply to absence, not errors. Custom types use stable identifiers and explicit portable codecs. Start with signed 64-bit integers and finite 64-bit floats; exact decimals use a dedicated type.
 
 **Resolve with:** Consumer examples for booleans, optional values, typed groups, custom money types, and mismatched registrations. Define integer ranges, float precision/non-finite policy, and public error types. Compiler checks cannot guarantee the validity of persisted external data.
 
