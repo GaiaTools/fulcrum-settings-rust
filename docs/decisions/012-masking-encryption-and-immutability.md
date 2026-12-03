@@ -16,7 +16,7 @@ Support staged rotation: read with active/explicitly retained keys, write with t
 
 Keep plaintext secrets out of broadly shared definition/result caches and avoid long-lived plaintext caches initially. Decrypt only when required for an authorized operation; never reuse another actor's reveal authorization. Protect diagnostics, validation errors, events, and job payloads from secret leakage.
 
-Immutability protects the whole effective definition: defaults, rule/variant values, conditions, weights, salts, type/scope changes, deletion, and removal of the immutable flag. Overrides require explicit operation-scoped authorization and a reason; normal revision checks still apply. Record actor, scope, operation, reason, and revision metadata without secret contents. D16 sets audit-delivery guarantees.
+Immutability protects the whole effective definition: defaults, rule/variant values, conditions, weights, salts, type/scope changes, deletion, and removal of the immutable flag. Overrides require explicit operation-scoped authorization and a reason; normal revision checks still apply. Supply safe actor/scope/action/reason metadata to a configured auditing provider without secret contents. December 3 scope correction: provider storage belongs to a separate auditing package/driver, not a built-in Fulcrum audit ledger. D16 records delivery limitations; no unconditional atomic/durable external audit guarantee is implied.
 
 Default exports omit or structurally redact secret payloads. Redacted placeholders never import as replacement secrets. Plaintext exports require explicit authorization and selection; D13 defines portable representations.
 

@@ -30,7 +30,7 @@ Tenant editors cannot modify global fallback definitions implicitly. Create tena
 
 ## Commit and concurrency
 
-Validate proposed changes, reauthorize/check immutability, verify expected revisions/creation preconditions, and apply all changes atomically with audit/outbox records. By default check edited definitions; permit explicit revision preconditions for other settings on which an edit depends. Report structured conflicts without automatic merge or partial save.
+Validate proposed changes, reauthorize/check immutability, verify expected revisions/creation preconditions, and apply all changes atomically. Supply safe change metadata to configured providers/events without requiring built-in audit/outbox storage. By default check edited definitions; permit explicit revision preconditions for other settings on which an edit depends. Report structured conflicts without automatic merge or partial save.
 
 Return a receipt with changed identities, new revisions and operation ID. Resolving a fresh group is a separate explicit operation rather than an implicit post-save evaluation.
 

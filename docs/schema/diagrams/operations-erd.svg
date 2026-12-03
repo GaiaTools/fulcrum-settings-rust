@@ -1,45 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1500" viewBox="0 0 1500 1500"><rect width="100%" height="100%" fill="#ffffff"/><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#172b4d"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#111827}.title{font-size:32px;font-weight:bold}.name{font-size:25px;font-weight:bold;fill:#ffffff}.row{font-size:22px}.label{font-size:20px;font-weight:bold}</style>
-<text x="36" y="45" class="title">Proposed operational relationships</text>
-<rect x="40" y="90" width="570" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
-<path d="M49 90 H601 Q610 90 610 99 V144 H40 V99 Q40 90 49 90 Z" fill="#172b4d"/>
-<text x="58" y="126" class="name">SCOPES</text>
-<text x="58" y="176" class="row">PK id</text>
-<text x="58" y="210" class="row">kind, tenant_key</text>
-<rect x="870" y="90" width="590" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
-<path d="M879 90 H1451 Q1460 90 1460 99 V144 H870 V99 Q870 90 879 90 Z" fill="#172b4d"/>
-<text x="888" y="126" class="name">OPERATIONS</text>
-<text x="888" y="176" class="row">PK id</text>
-<text x="888" y="210" class="row">kind, status, actor_reference</text>
-<text x="888" y="244" class="row">input reference, options, progress</text>
-<rect x="870" y="480" width="590" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
-<path d="M879 480 H1451 Q1460 480 1460 489 V534 H870 V489 Q870 480 879 480 Z" fill="#172b4d"/>
-<text x="888" y="516" class="name">OPERATION_SCOPES</text>
-<text x="888" y="566" class="row">PK/FK operation_id → operations.id</text>
-<text x="888" y="600" class="row">PK/FK scope_id → scopes.id</text>
-<rect x="870" y="810" width="590" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
-<path d="M879 810 H1451 Q1460 810 1460 819 V864 H870 V819 Q870 810 879 810 Z" fill="#172b4d"/>
-<text x="888" y="846" class="name">OPERATION_CHUNKS</text>
-<text x="888" y="896" class="row">PK/FK operation_id → operations.id</text>
-<text x="888" y="930" class="row">PK chunk_sequence</text>
-<text x="888" y="964" class="row">checksum, committed receipt</text>
-<path d="M610 160 H740 V425 H1030 V470" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
-<text x="755" y="410" class="label">1 scope → many targets</text>
-<path d="M1165 262 V470" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
-<text x="1185" y="370" class="label">1 → 0..many targets</text>
-<path d="M1460 170 H1480 V770 H1165 V800" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
-<text x="905" y="751" class="label">1 operation → 0..many chunks</text>
-<rect x="28" y="1120" width="1444" height="335" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2" stroke-dasharray="9 7"/>
-<text x="48" y="1155" class="label">Independent history / delivery: correlation fields below are NOT foreign keys</text>
-<rect x="50" y="1180" width="650" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
-<path d="M59 1180 H691 Q700 1180 700 1189 V1234 H50 V1189 Q50 1180 59 1180 Z" fill="#172b4d"/>
-<text x="68" y="1216" class="name">AUDIT_RECORDS</text>
-<text x="68" y="1266" class="row">PK id; operation_id (correlation)</text>
-<text x="68" y="1300" class="row">scope/key snapshots, revision metadata</text>
-<text x="68" y="1334" class="row">actor, action, reason</text>
-<rect x="800" y="1180" width="650" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
-<path d="M809 1180 H1441 Q1450 1180 1450 1189 V1234 H800 V1189 Q800 1180 809 1180 Z" fill="#172b4d"/>
-<text x="818" y="1216" class="name">OUTBOX</text>
-<text x="818" y="1266" class="row">PK id; operation_id (correlation)</text>
-<text x="818" y="1300" class="row">event_type, versioned payload</text>
-<text x="818" y="1334" class="row">delivery status, attempts, lease</text>
-<text x="36" y="1482" class="row">All remaining operational tables are proposals under review.</text></svg>
+<text x="36" y="45" class="title">Integration boundaries — not database tables</text>
+<rect x="35" y="150" width="450" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M44 150 H476 Q485 150 485 159 V204 H35 V159 Q35 150 44 150 Z" fill="#172b4d"/>
+<text x="53" y="186" class="name">Fulcrum changes</text>
+<text x="53" y="236" class="row">Safe change metadata</text>
+<text x="53" y="270" class="row">No secret values</text>
+<rect x="560" y="150" width="390" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M569 150 H941 Q950 150 950 159 V204 H560 V159 Q560 150 569 150 Z" fill="#172b4d"/>
+<text x="578" y="186" class="name">Audit provider</text>
+<text x="578" y="236" class="row">Pluggable boundary</text>
+<text x="578" y="270" class="row">Contract under review</text>
+<rect x="1030" y="150" width="435" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M1039 150 H1456 Q1465 150 1465 159 V204 H1030 V159 Q1030 150 1039 150 Z" fill="#172b4d"/>
+<text x="1048" y="186" class="name">Separate audit package</text>
+<text x="1048" y="236" class="row">Selected audit driver</text>
+<text x="1048" y="270" class="row">Owns storage / retention</text>
+<path d="M485 220 H550" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="490" y="195" class="label"></text>
+<path d="M950 220 H1020" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="955" y="195" class="label"></text>
+<rect x="35" y="530" width="560" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M44 530 H586 Q595 530 595 539 V584 H35 V539 Q35 530 44 530 Z" fill="#172b4d"/>
+<text x="53" y="566" class="name">Fulcrum events</text>
+<text x="53" y="616" class="row">Loading / saving / resolution</text>
+<text x="53" y="650" class="row">Selected variant notifications</text>
+<rect x="870" y="530" width="590" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M879 530 H1451 Q1460 530 1460 539 V584 H870 V539 Q870 530 879 530 Z" fill="#172b4d"/>
+<text x="888" y="566" class="name">Laravel events</text>
+<text x="888" y="616" class="row">Existing framework integration</text>
+<text x="888" y="650" class="row">Actual delivery guarantees</text>
+<path d="M595 600 H860" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="620" y="575" class="label">dispatch</text>
+<rect x="35" y="900" width="560" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M44 900 H586 Q595 900 595 909 V954 H35 V909 Q35 900 44 900 Z" fill="#172b4d"/>
+<text x="53" y="936" class="name">Import / export jobs</text>
+<text x="53" y="986" class="row">Explicit scope and input</text>
+<text x="53" y="1020" class="row">PHP feature-parity workflows</text>
+<rect x="870" y="900" width="590" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M879 900 H1451 Q1460 900 1460 909 V954 H870 V909 Q870 900 879 900 Z" fill="#172b4d"/>
+<text x="888" y="936" class="name">Laravel queues</text>
+<text x="888" y="986" class="row">Existing workers / retries</text>
+<text x="888" y="1020" class="row">No Fulcrum operation ledger</text>
+<path d="M595 970 H860" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="620" y="945" class="label">enqueue</text>
+<text x="36" y="1310" class="row">No built-in audit, outbox, operation, scope-target or chunk-checkpoint tables.</text>
+<text x="36" y="1360" class="row">Reliable outbox / resumable workflows are deferred enhancements, not PHP feature parity.</text>
+</svg>
