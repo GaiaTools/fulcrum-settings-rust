@@ -372,7 +372,7 @@ The architectural directions are settled. The rows below are refinements and evi
 
 ### Review gates
 
-Consumer API review has accepted [typed lookup](api/001-typed-lookup.md) and [typed groups/editing](api/002-typed-groups-and-editing.md): explicit lookup outcomes, required defaults, eager complete snapshots, separate scoped editors, explicit patches, atomic revision-checked writes and safe receipts. R02 is partially settled at the API-contract level; examples still require compilation and custom-type/async-extension APIs remain under review.
+Consumer API review has accepted [typed lookup](api/001-typed-lookup.md), [typed groups/editing](api/002-typed-groups-and-editing.md), and [custom types/async providers](api/003-custom-types-and-async-providers.md): explicit lookup outcomes, required defaults, eager complete snapshots, separate scoped editors, atomic patches, stable custom identities/codecs, explicit custom comparisons and borrowed async provider calls. R02's reviewed contract direction is settled; exact registration/signature/error designs and examples still require compilation and refinement during M1.
 
 | ID | Remaining question or evidence | Accepted constraints | Output and timing |
 | --- | --- | --- | --- |
