@@ -374,6 +374,8 @@ The architectural directions are settled. The rows below are refinements and evi
 
 Consumer API review has accepted [typed lookup](api/001-typed-lookup.md), [typed groups/editing](api/002-typed-groups-and-editing.md), and [custom types/async providers](api/003-custom-types-and-async-providers.md): explicit lookup outcomes, required defaults, eager complete snapshots, separate scoped editors, atomic patches, stable custom identities/codecs, explicit custom comparisons and borrowed async provider calls. R02's reviewed contract direction is settled; exact registration/signature/error designs and examples still require compilation and refinement during M1.
 
+The [persistence/portable schema direction](schema/001-schema-direction.md) is accepted, including distinct identities/order, typed envelopes, explicit value states and microsecond precision. The [tables, columns, constraints and indexes packet](schema/002-tables-columns-constraints-indexes.md) is proposed for review; concrete SQL mappings, constraints, limits and operational protocol details remain unverified.
+
 | ID | Remaining question or evidence | Accepted constraints | Output and timing |
 | --- | --- | --- | --- |
 | R01 | Exact parity inventory and intentional PHP divergences | D01/D02/D05: comparable capabilities, strict Rust types, explicit conversions | Operator/command/config/event inventory plus approved fixture expectations before affected engine behavior |
