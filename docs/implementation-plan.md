@@ -372,7 +372,7 @@ The architectural directions are settled. The rows below are refinements and evi
 
 ### Review gates
 
-Consumer API review has accepted [typed lookup](api/001-typed-lookup.md): typed handles, explicit `lookup`, required `get`, absence-only `get_or`, distinct missing/null/errors, safe provenance, and required definition defaults. R02 is partially settled at the API-contract level; examples still require compilation and group/edit/extension APIs remain under review.
+Consumer API review has accepted [typed lookup](api/001-typed-lookup.md) and [typed groups/editing](api/002-typed-groups-and-editing.md): explicit lookup outcomes, required defaults, eager complete snapshots, separate scoped editors, explicit patches, atomic revision-checked writes and safe receipts. R02 is partially settled at the API-contract level; examples still require compilation and custom-type/async-extension APIs remain under review.
 
 | ID | Remaining question or evidence | Accepted constraints | Output and timing |
 | --- | --- | --- | --- |
