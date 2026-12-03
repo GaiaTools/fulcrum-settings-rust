@@ -1,6 +1,6 @@
 # Fulcrum Settings Rust implementation plan
 
-Status: all 17 design directions accepted. Updated December 2, 2026. Implementation has not been authorized; the remaining gates are listed under [Remaining work before implementation](#remaining-work-before-implementation).
+Status: all 17 design directions recorded; D14 migration integration corrected December 3, 2026. Concrete database proposals remain under review. Updated December 3, 2026. Implementation has not been authorized; the remaining gates are listed under [Remaining work before implementation](#remaining-work-before-implementation).
 
 Fulcrum Settings for Rust will provide Fulcrum's settings and feature-management capabilities through APIs designed for Rust. Preserve the useful domain concepts and intentional behavior of the PHP package while using types, ownership, explicit context, and asynchronous I/O to improve correctness and usability.
 
@@ -14,7 +14,8 @@ This plan authorizes no implementation or dependency experiments. D01–D17 and 
 - Maintain independent Rust tables with portable PHP interchange. Do not promise shared live PHP/Rust tables or encryption-envelope compatibility.
 - Cache definitions by immutable identity/revision with authoritative selection by default; make cross-evaluation decision caching opt-in with complete context dependencies and safe expiration.
 - Separate resolved group snapshots from definition edits. Use validated patches, explicit scopes, revision checks, and atomic aggregate/group operations.
-- Use a transactional outbox and operation ledger for database-backed durable changes/work. Keep diagnostics best-effort and experiment exposure explicit.
+- Durable change/job guarantees remain recorded under D16, but concrete outbox/operation table design and necessity remain under database review. Keep diagnostics best-effort and experiment exposure explicit.
+- Fulcrum settings migrations use ordinary Laravel migrations and Fulcrum helpers. Reuse Laravel execution/history; do not add a separate Fulcrum migration ledger, runner, checksum registry or rollback system.
 - Preserve functionality, while reconsidering each API in the context of Rust. Avoid mechanical translation of PHP classes, reflection, mutable global context, and framework machinery.
 - Use Spatie Holidays for broad holiday coverage. Exact Yasumi country/subdivision equivalence is not a release requirement. Document provider limitations and keep the resolver replaceable.
 - Exclude the Spatie Laravel Settings migration command. It serves PHP applications adopting Fulcrum and is not needed in the Rust package.
@@ -58,7 +59,7 @@ The baseline is the PHP repository at commit `a68dbbfcef9259db47ea84a3c1241ad3e6
 | Caching | Revision-keyed definitions, authoritative selection, explicit bounded-staleness mode and opt-in dependency-keyed decisions | Fallback/absence changes, race resistance, temporal/external freshness, no shared plaintext |
 | Immutability | Protected writes/deletes and authorized explicit overrides | Every mutation path, including imports and migrations |
 | Masking and encryption | Redacted reads, deliberate reveal, encrypted storage policy | Authorization and secret-leak tests |
-| Definition migrations | Fluent definitions/modifiers for settings, rules, conditions, variants | Create/update/delete behavior, repeat runs, rollback policy |
+| Laravel settings migrations | Ordinary Laravel migrations calling fluent Fulcrum helpers for settings/rules/conditions/variants; existing Laravel runner/history | Helper transaction participation, protection checks, framework-tracked execution and forward corrections |
 | Data portability | JSON, CSV, XML, YAML, SQL; gzip; supported import/export options | Format round trips, malformed inputs, and dialect limits |
 | Commands | Get, set, list, import, export, migration generation | Typed parsing, exit status, tenant/group selection, interactive and scripted use |
 | HTTP portability | Optional authorized routes, validation, responses, and any supported forms | Access control, upload validation, error and download behavior |
@@ -268,13 +269,13 @@ All 17 directions below are accepted and linked to numbered architecture decisio
 
 ### D14 Typed groups and migration ergonomics
 
-**Status:** Settled December 2, 2026. See [ADR 014](decisions/014-typed-groups-and-migrations.md).
+**Status:** Settled December 2, 2026; migration integration corrected by maintainer December 3, 2026. See [ADR 014](decisions/014-typed-groups-and-migrations.md).
 
 **Question:** How do loading, dirty tracking, saving, readonly fields, and migrations work without reflection or magical property access?
 
-**Decision:** Load typed groups as explicit eager snapshots with coherent definitions/context. Separate resolved values from editable definitions; use explicit patches and nullable-change states rather than automatic dirty tracking. Group writes are atomic with scope/expected-revision checks. Definition migrations use validated operations, stable identifiers/checksums, transactional completion records where supported, and deliberate rollback behavior. Defer derive macros pending demonstrated benefit.
+**Decision:** Load typed groups as explicit eager snapshots with coherent definitions/context. Separate resolved values from editable definitions; use explicit patches and nullable-change states rather than automatic dirty tracking. Group writes are atomic with scope/expected-revision checks. Settings migrations are ordinary Laravel migrations using Fulcrum helpers and Laravel's existing runner/tracking; no separate ledger, checksum registry or rollback system. Helpers use the migration transaction/connection and normal validated writes; forward corrections follow Laravel. Defer derive macros pending demonstrated benefit.
 
-**Verification and refinement:** Complete consumer workflows for a typed group, partial updates, concurrent saves, readonly fields, group/tenant switching, idempotent migrations, destructive operations, and rollback behavior. Keep derive macros deferred unless a later reviewed change demonstrates their benefit.
+**Verification and refinement:** Complete consumer workflows for groups/patches, concurrent saves, readonly fields and scope switching; ordinary Laravel migrations invoking helpers with framework history/transactions, destructive operations and forward corrections. Keep derive macros deferred unless a later reviewed change demonstrates their benefit.
 
 ### D15 Laravel feature flag integration
 
@@ -323,7 +324,7 @@ Fixtures define agreed behavior, not automatic fidelity to every PHP edge case. 
 | M2 Settings and rules | Validated domain model, typed/dynamic reads, built-in comparisons, errors, custom handlers, in-memory store | Operator fixtures and external extension example pass; no production database required |
 | M3 Targeting and rollouts | Context, default resolvers, Permission/Holidays adapters, both rollout strategies | Async isolation, calendar cases, and deterministic vectors/invariants pass |
 | M4 Persistence and cache | Laravel provider, explicit scopes/constraints/revisions, schema migrations, supported databases, tenancy, secrets/immutability, revision caches, audit/outbox persistence | Transactions, isolation, concurrent writes, secret handling, authoritative selection, fallback changes and durable commit records meet accepted contracts |
-| M5 Complete workflows | Typed snapshots/editors, definition migrations, commands, HTTP portability, formats, operation ledger, resumable jobs, outbox dispatch and native flags if proven | Complete user workflows plus crash/retry/cancellation tests; adapter limitations explicitly reviewed; no silent atomicity or authorization downgrade |
+| M5 Complete workflows | Typed snapshots/editors, Laravel migration helpers, commands, HTTP portability, formats, operation ledger, resumable jobs, outbox dispatch and native flags if proven | Complete user workflows plus crash/retry/cancellation tests; adapter limitations explicitly reviewed; no silent atomicity or authorization downgrade |
 | M6 Release candidate | Documentation, examples, quality checks, benchmarks, packaging and upgrade guidance | Release checklist passes; maintainer reviews API and remaining limitations before publishing |
 
 The order can adapt to dependency findings, but each vertical slice must include its public behavior, tests, documentation, and error paths. Do not accumulate placeholder integrations for a final cleanup phase.
@@ -374,7 +375,7 @@ The architectural directions are settled. The rows below are refinements and evi
 
 Consumer API review has accepted [typed lookup](api/001-typed-lookup.md), [typed groups/editing](api/002-typed-groups-and-editing.md), and [custom types/async providers](api/003-custom-types-and-async-providers.md): explicit lookup outcomes, required defaults, eager complete snapshots, separate scoped editors, atomic patches, stable custom identities/codecs, explicit custom comparisons and borrowed async provider calls. R02's reviewed contract direction is settled; exact registration/signature/error designs and examples still require compilation and refinement during M1.
 
-The [persistence/portable schema direction](schema/001-schema-direction.md) is accepted, including distinct identities/order, typed envelopes, explicit value states and microsecond precision. The [tables, columns, constraints and indexes packet](schema/002-tables-columns-constraints-indexes.md) is proposed for review; concrete SQL mappings, constraints, limits and operational protocol details remain unverified.
+The [schema direction](schema/001-schema-direction.md) records the prior discussion with the December 3 migration correction. The [table packet](schema/002-tables-columns-constraints-indexes.md) and [ERDs](schema/003-relationships.md) remain proposals under review, including ownership/value layout and operational tables. No blanket approval of remaining database changes is inferred. Settings migrations reuse Laravel; concrete SQL mappings, constraints, limits and operational protocols remain unverified.
 
 | ID | Remaining question or evidence | Accepted constraints | Output and timing |
 | --- | --- | --- | --- |
@@ -390,7 +391,7 @@ The [persistence/portable schema direction](schema/001-schema-direction.md) is a
 | R10 | Definition selection/cache-key encoding, next-transition calculations and provider freshness metadata | D06/D11/D15: authoritative default, fixed snapshots, complete dependencies, opt-in decisions | Concrete cache protocol and race/expiry tests before result caching or native adapter support |
 | R11 | Outbox/operation schema, worker leases, fencing, retries, cancellation states, retention and audit access | D13/D16: at-least-once, idempotent operations, atomic/default versus explicit chunks, actor rechecks | State diagrams and crash/recovery scenarios before durable workflow implementation |
 | R12 | Precision bounds, parser/decompression/depth limits, deadlines, recursion, concurrency and staging budgets | D03/D06/D08/D13: validated bounded work, no silent rounding or partial-mode switch | Proposed defaults/configurability and adversarial tests during affected slice; do not promise invented performance thresholds |
-| R13 | Migration ledger/checksum scope, group transaction policy, guarded rollback and deployment workflow | D10/D14: revision checks, explicit scopes, no provider-boot mutation or overwrite of later edits | Complete load/edit/migrate/rollback examples and transaction plan before migration API implementation |
+| R13 | Laravel migration helper transaction/connection integration, group transaction policy and forward-correction workflow | Corrected D14: existing Laravel runner/history, explicit helper scopes, no separate ledger/checksum/rollback subsystem | Ordinary framework migration examples, transaction/protection checks and standalone builder use before helper implementation |
 | R14 | External PHP fixture runner and supported legacy interchange boundary | D01/D10/D13: separate repos, pinned fixtures, no runtime PHP, no shared live tables | Plan coordinated PHP runner/format work separately; do not promise bidirectional compatibility with unmodified PHP tooling where its format lacks metadata |
 
 R01–R05 and R08–R09 require concrete proposals or prototypes during M1. R06/R07 are optional-integration feasibility gates. R10–R13 must be resolved before their slices stabilize; their operational invariants are already accepted. R14 may require separately coordinated PHP repository work. New evidence that conflicts with an ADR requires a documented amendment and review.

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1500" viewBox="0 0 1500 1500"><rect width="100%" height="100%" fill="#ffffff"/><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#172b4d"/></marker></defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#111827}.title{font-size:32px;font-weight:bold}.name{font-size:25px;font-weight:bold;fill:#ffffff}.row{font-size:22px}.label{font-size:20px;font-weight:bold}</style>
+<text x="36" y="45" class="title">Proposed operational relationships</text>
+<rect x="40" y="90" width="570" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M49 90 H601 Q610 90 610 99 V144 H40 V99 Q40 90 49 90 Z" fill="#172b4d"/>
+<text x="58" y="126" class="name">SCOPES</text>
+<text x="58" y="176" class="row">PK id</text>
+<text x="58" y="210" class="row">kind, tenant_key</text>
+<rect x="870" y="90" width="590" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M879 90 H1451 Q1460 90 1460 99 V144 H870 V99 Q870 90 879 90 Z" fill="#172b4d"/>
+<text x="888" y="126" class="name">OPERATIONS</text>
+<text x="888" y="176" class="row">PK id</text>
+<text x="888" y="210" class="row">kind, status, actor_reference</text>
+<text x="888" y="244" class="row">input reference, options, progress</text>
+<rect x="870" y="480" width="590" height="138" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M879 480 H1451 Q1460 480 1460 489 V534 H870 V489 Q870 480 879 480 Z" fill="#172b4d"/>
+<text x="888" y="516" class="name">OPERATION_SCOPES</text>
+<text x="888" y="566" class="row">PK/FK operation_id → operations.id</text>
+<text x="888" y="600" class="row">PK/FK scope_id → scopes.id</text>
+<rect x="870" y="810" width="590" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M879 810 H1451 Q1460 810 1460 819 V864 H870 V819 Q870 810 879 810 Z" fill="#172b4d"/>
+<text x="888" y="846" class="name">OPERATION_CHUNKS</text>
+<text x="888" y="896" class="row">PK/FK operation_id → operations.id</text>
+<text x="888" y="930" class="row">PK chunk_sequence</text>
+<text x="888" y="964" class="row">checksum, committed receipt</text>
+<path d="M610 160 H740 V425 H1030 V470" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="755" y="410" class="label">1 scope → many targets</text>
+<path d="M1165 262 V470" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="1185" y="370" class="label">1 → 0..many targets</text>
+<path d="M1460 170 H1480 V770 H1165 V800" fill="none" stroke="#172b4d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="905" y="751" class="label">1 operation → 0..many chunks</text>
+<rect x="28" y="1120" width="1444" height="335" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="48" y="1155" class="label">Independent history / delivery: correlation fields below are NOT foreign keys</text>
+<rect x="50" y="1180" width="650" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M59 1180 H691 Q700 1180 700 1189 V1234 H50 V1189 Q50 1180 59 1180 Z" fill="#172b4d"/>
+<text x="68" y="1216" class="name">AUDIT_RECORDS</text>
+<text x="68" y="1266" class="row">PK id; operation_id (correlation)</text>
+<text x="68" y="1300" class="row">scope/key snapshots, revision metadata</text>
+<text x="68" y="1334" class="row">actor, action, reason</text>
+<rect x="800" y="1180" width="650" height="172" rx="9" fill="#f1f5f9" stroke="#172b4d" stroke-width="2"/>
+<path d="M809 1180 H1441 Q1450 1180 1450 1189 V1234 H800 V1189 Q800 1180 809 1180 Z" fill="#172b4d"/>
+<text x="818" y="1216" class="name">OUTBOX</text>
+<text x="818" y="1266" class="row">PK id; operation_id (correlation)</text>
+<text x="818" y="1300" class="row">event_type, versioned payload</text>
+<text x="818" y="1334" class="row">delivery status, attempts, lease</text>
+<text x="36" y="1482" class="row">All remaining operational tables are proposals under review.</text></svg>

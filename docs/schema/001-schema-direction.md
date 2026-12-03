@@ -1,10 +1,12 @@
 # Persistence and portable schema direction
 
-Status: accepted December 2, 2026. Concrete table definitions and portable document examples remain separate review packets. No implementation is authorized.
+Status: direction recorded December 2, 2026; migration integration corrected December 3, 2026. Concrete database changes remain under maintainer review; this note is not blanket approval of the table packet. No implementation is authorized.
 
 Use one canonical domain representation mapped to normalized Rust-owned relational storage and a versioned portable aggregate document. Neither representation depends on ORM classes or matching physical database IDs across installations.
 
-Database entities include explicit scopes, settings, rules, ordered conditions/variants, outbox, operations and definition-migration records. Audit history has independent access/retention rather than depending on outbox cleanup. Values belong directly to owners through versioned typed envelopes; relational identity/ordering/revisions remain queryable columns. Domain validation supplements database constraints.
+Proposed database entities include explicit scopes, settings, rules, ordered conditions/variants, outbox and operations. Audit history has independent access/retention rather than depending on outbox cleanup. Values belong directly to owners through versioned typed envelopes; relational identity/ordering/revisions remain queryable columns. These database changes are proposals still under review, not automatically necessary for Rust parity. Domain validation supplements database constraints.
+
+Fulcrum settings migrations are ordinary Laravel migrations using Fulcrum helpers, tracked by Laravel's existing migration system/table. There is no separate Fulcrum migration ledger, runner or checksum mechanism. Standalone applications use the same builders through explicit code without a new migration framework.
 
 Use one canonical full key within a scope. Group mapping cannot create a competing mutable identity. Distinguish physical row IDs, owner-local portable rule/variant identities and ordering sequences. Children inherit scope through parent ownership. Scope identity is explicit/non-null, including global versus opaque tenant identity, without requiring an application tenant-table foreign key.
 

@@ -1,6 +1,10 @@
 # Tables columns constraints and indexes
 
-Status: proposed for review December 2, 2026. The [schema direction](001-schema-direction.md) is accepted; the concrete encodings, limits and table details here are recommendations, not implemented migrations. No production SQL or Cargo code is included.
+Status: proposed for review December 2, 2026; corrected December 3, 2026 to use Laravel migration infrastructure. The [schema direction](001-schema-direction.md) does not imply approval of concrete database changes. Encodings, limits and remaining table details remain proposals. No production SQL or Cargo code is included.
+
+The packet now proposes ten Fulcrum tables. [Readable relationship diagrams](003-relationships.md) show the remaining proposals. Each structural addition/change must justify its need relative to the PHP package; a Rust implementation alone is not a reason to introduce a subsystem.
+
+Operational-table review must also compare the proposals with Laravel's existing queues, batches, retry/worker lifecycle and events. Operation records would represent business-level import/export status/idempotency, not replace framework job storage. Separate lease/fencing machinery, multi-scope targets, chunk receipts and outbox delivery must each justify guarantees the existing framework cannot already supply. Their presence in this packet is not approval to build duplicate infrastructure.
 
 ## Common encodings
 
@@ -34,7 +38,7 @@ Require exact key/identity equality across backends. Test case, accents, Unicode
 
 Constraints: unique `(kind, tenant_key)`; CHECK accepted kind; CHECK `(kind = global AND tenant_key = '') OR (kind = tenant AND tenant_key <> '')`. The unique identity permits only one global row. Tenant identities do not reference host-application tenant tables.
 
-No additional index initially: the identity unique index supports selection. Scope deletion is restricted while definitions, operation targets or migration history refer to it. Do not silently cascade deletion of all tenant configuration. Retain the global scope.
+No additional index initially: the identity unique index supports selection. Scope deletion is restricted while definitions or operation targets refer to it. Do not silently cascade deletion of all tenant configuration. Retain the global scope.
 
 ## Settings
 
@@ -198,23 +202,13 @@ Indexes `(status, updated_at_us, id)` for recovery/listing and `(status, lease_u
 
 `fulcrum_operation_chunks`: `operation_id` FK CASCADE, `chunk_sequence` nonnegative Count, `input_checksum` Checksum, `receipt_payload` Payload, `committed_at_us` Instant; primary key `(operation_id, chunk_sequence)`. A chunk record denotes a committed chunk, not speculative progress. Insert it in the same transaction as its configuration effects and audit/outbox writes; retries verify checksum/receipt and skip completed effects. Atomic operations use one terminal transaction/checkpoint where applicable. Resource-limited staging manifest details remain D13 workflow refinement.
 
-## Definition migration ledger
+## Laravel migration integration
 
-`fulcrum_definition_migrations`
+Fulcrum settings migrations are ordinary Laravel migrations with Fulcrum helpers. Laravel owns migration discovery, execution and its existing migration table. Do not create a separate Fulcrum migration table/runner/checksum registry or repurpose the operation tables as a migration ledger.
 
-| Column | Type | Purpose |
-| --- | --- | --- |
-| `id` | Id, primary key | Execution record identity |
-| `scope_id` | Id, foreign key | Explicit target scope |
-| `migration_id` | Identity | Stable application-defined migration identity |
-| `checksum` | Checksum | Applied migration content fingerprint |
-| `operation_id` | Id | Correlation, not necessarily queued |
-| `applied_at_us` | Instant | Successful application time |
-| `receipt_payload` | Payload | Changed identities/revisions for guarded reversal |
+Scopes are explicit helper arguments within a migration; Laravel's migration record is per database/connection, not a Fulcrum per-tenant history. Helpers participate in the supplied migration transaction/connection and perform normal validation/protection checks. Resulting changes can produce audit records/outbox entries under the ordinary write contract, but audit records do not determine whether a migration has run.
 
-Constraints: scope FK RESTRICT; unique `(scope_id, migration_id)`. Only successful applied records appear here; queued/running attempts belong in operation records. Same ID/different checksum is an error. Insert the ledger record transactionally with definition mutations. Multi-scope migrations acquire scopes in stable order and commit required ledger records with the declared atomic effects. Guarded rollback/history semantics need a separate reviewed workflow; do not erase evidence of later edits or silently reuse applied IDs.
-
-Database schema migration history stays under the chosen schema-migration mechanism rather than being conflated with this definition ledger.
+Follow the framework's forward-only correction model; no custom rollback runner. Verify helper transaction participation and after-commit behavior during the framework integration experiment. Standalone applications can use domain builders without adopting another migration system. See [Laravel Rust migrations](https://laravel.com/rust/docs/migrations).
 
 ## Transactional invariants and deletion policy
 
